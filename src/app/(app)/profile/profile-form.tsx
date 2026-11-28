@@ -99,7 +99,7 @@ export function ProfileForm({ values }: { values: ProfileValues }) {
         </Field>
       </fieldset>
 
-      <Field label="Resume / experience summary" hint="Plain text. Used for fit scoring.">
+      <Field label="Resume / experience summary" hint="Optional plain text. If filled, used for fit scoring instead of the PDF.">
         <textarea name="resume" rows={10} defaultValue={values.resume} className={inputCls} />
       </Field>
 

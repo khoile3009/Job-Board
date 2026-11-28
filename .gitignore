@@ -44,3 +44,6 @@ next-env.d.ts
 # old tracker files (local only)
 /job-tracker.html
 /jobsearch/
+
+# downloaded resumes for parsing
+.resume-cache/

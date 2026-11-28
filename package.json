@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "resume-cache": "node --env-file=.env.local scripts/resume-cache.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
