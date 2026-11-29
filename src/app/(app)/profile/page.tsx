@@ -22,6 +22,7 @@ export default async function ProfilePage() {
     remote: rules.remote ?? true,
     cities: rules.cities ?? [],
     resume: p.resume ?? "",
+    fit_notes: p.fit_notes ?? "",
     share_with_household: p.share_with_household,
     apply_per_day: g?.apply_per_day ?? 3,
     review_per_day: g?.review_per_day ?? 10,

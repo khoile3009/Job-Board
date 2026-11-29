@@ -15,6 +15,7 @@ export type ProfileValues = {
   remote: boolean;
   cities: string[];
   resume: string;
+  fit_notes: string;
   share_with_household: boolean;
   apply_per_day: number;
   review_per_day: number;
@@ -101,6 +102,19 @@ export function ProfileForm({ values }: { values: ProfileValues }) {
 
       <Field label="Resume / experience summary" hint="Optional plain text. If filled, used for fit scoring instead of the PDF.">
         <textarea name="resume" rows={10} defaultValue={values.resume} className={inputCls} />
+      </Field>
+
+      <Field
+        label="Fit notes"
+        hint="Optional. Read when scoring jobs: what is not a fit and what counts as a strong match."
+      >
+        <textarea
+          name="fit_notes"
+          rows={6}
+          defaultValue={values.fit_notes}
+          placeholder={"Not a fit: staff, principal or manager roles; 6+ years required; security clearance.\nStrong match: backend or platform roles in fintech or health."}
+          className={inputCls}
+        />
       </Field>
 
       <fieldset className="grid gap-4 sm:grid-cols-2">

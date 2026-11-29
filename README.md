@@ -49,6 +49,21 @@ npm run crawl -- resolve
 - `jobs.json` is an array of `{title, url, location?, remote?, description?, posted_at?, compensation?, external_id?}`. `external_id` defaults to the URL.
 - Pass `--partial` when the crawl didn't see every listing, so nothing gets closed.
 
+## Fit scoring
+
+Run migration `0004` first. A Claude session scores each new job against each person's profile, fit notes and resume, using the CLI:
+
+```
+npm run score -- pending [--user <id>] [--limit <n>] [--rescore]
+npm run score -- save scores.json
+```
+
+- `pending` prints one JSON line per person: their profile, a scoring rubric, and up to `--limit` (default 100) open, unscored jobs. Jobs marked `not-interested`, `rejected` or `archived` are skipped.
+- `--rescore` also lists jobs scored before that person's profile last changed.
+- If a resume PDF hasn't been parsed yet, it says so. Run `npm run resume-cache -- pending` first.
+- `scores.json` is an array of `{user_id, job_id, fit_score, fit_reason}`. `fit_score` is a whole number 0 to 100, `fit_reason` a sentence or two (cut at 500 characters).
+- `save` only updates the score fields on existing rows. It never adds jobs or changes a status.
+
 ## Checks
 
 ```

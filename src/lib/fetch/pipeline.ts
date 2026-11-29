@@ -42,7 +42,7 @@ const chunks = <T,>(xs: T[], n = CHUNK) =>
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 500);
 
 // PostgREST caps a select at 1000 rows, so page through.
-async function selectAll<T>(
+export async function selectAll<T>(
   build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
 ): Promise<T[]> {
   const out: T[] = [];

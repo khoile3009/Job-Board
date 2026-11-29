@@ -44,6 +44,7 @@ export async function saveProfile(
         cities: list(formData, "cities", 20),
       },
       resume: text(formData, "resume").slice(0, 50_000) || null,
+      fit_notes: text(formData, "fit_notes").slice(0, 5_000) || null,
       share_with_household: formData.get("share_with_household") === "on",
     })
     .eq("id", user.id);
