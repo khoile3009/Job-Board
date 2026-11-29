@@ -64,6 +64,15 @@ npm run score -- save scores.json
 - `scores.json` is an array of `{user_id, job_id, fit_score, fit_reason}`. `fit_score` is a whole number 0 to 100, `fit_reason` a sentence or two (cut at 500 characters).
 - `save` only updates the score fields on existing rows. It never adds jobs or changes a status.
 
+## Tracker
+
+The home page lists your jobs.
+
+- Filter by status (open by default), company, minimum score, and whether to include closed postings. Sort by best fit or newest.
+- Change a job's status and notes in place. Scores and reasons come from the fit scoring step and can't be edited here.
+- Daily goals show jobs reviewed (moved out of `new`) and applied today, counted from local midnight in `TIME_ZONE` (defaults to UTC).
+- People who leave "Let others in the household see my job statuses and goals" on in their profile show up in the goals summary for everyone.
+
 ## Checks
 
 ```
