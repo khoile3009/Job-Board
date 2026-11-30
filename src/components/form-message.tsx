@@ -8,8 +8,8 @@ export function FormMessage({ state }: { state: FormState }) {
       role={isError ? "alert" : "status"}
       className={
         isError
-          ? "text-sm text-red-600 dark:text-red-400"
-          : "text-sm text-green-700 dark:text-green-400"
+          ? "text-sm text-rose-600 dark:text-rose-400"
+          : "text-sm text-emerald-700 dark:text-emerald-400"
       }
     >
       {state.message}

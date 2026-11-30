@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
+import { NavLinks } from "./nav-links";
 
 export default async function AppLayout({
   children,
@@ -13,32 +14,35 @@ export default async function AppLayout({
     .eq("id", user.id)
     .single();
 
+  const name = profile?.display_name || user.email || "";
+
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-black/10 pb-4 dark:border-white/15">
-        <nav className="flex items-center gap-4">
-          <Link href="/" className="font-semibold">
-            Job tracker
-          </Link>
-          <Link href="/companies" className="text-sm">
-            Companies
-          </Link>
-          <Link href="/profile" className="text-sm">
-            Profile
-          </Link>
-        </nav>
-        <div className="flex items-center gap-3 text-sm">
-          <span className="opacity-70">
-            {profile?.display_name || user.email}
-          </span>
-          <form action="/auth/signout" method="post">
-            <button type="submit" className="underline">
-              Sign out
-            </button>
-          </form>
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-20 border-b border-border bg-background/80 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4">
+          <div className="flex items-center gap-4">
+            <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-accent text-xs font-bold text-accent-fg">
+                JT
+              </span>
+              <span className="hidden sm:inline">Job tracker</span>
+            </Link>
+            <NavLinks />
+          </div>
+          <div className="flex items-center gap-3 text-sm">
+            <span className="hidden max-w-[12rem] truncate text-muted md:inline">{name}</span>
+            <form action="/auth/signout" method="post">
+              <button
+                type="submit"
+                className="rounded-lg px-3 py-1.5 text-sm font-medium text-muted transition hover:bg-foreground/5 hover:text-foreground"
+              >
+                Sign out
+              </button>
+            </form>
+          </div>
         </div>
       </header>
-      <main className="py-6">{children}</main>
+      <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
     </div>
   );
 }

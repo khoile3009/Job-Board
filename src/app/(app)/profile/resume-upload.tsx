@@ -20,14 +20,14 @@ export function ResumeUpload({ file }: { file: ResumeFile | null }) {
   const [state, action, pending] = useActionState(uploadResume, idle);
 
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-sm font-medium">Resume PDF</h2>
+    <section className="flex flex-col gap-3">
+      <h2 className="text-sm font-semibold">Resume PDF</h2>
       {file ? (
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <a href="/profile/resume" target="_blank" rel="noopener" className="underline">
+          <a href="/profile/resume" target="_blank" rel="noopener" className={linkButtonCls}>
             {file.filename}
           </a>
-          <span className="text-xs opacity-60">
+          <span className="text-xs text-muted">
             uploaded {day(file.uploadedAt)} ·{" "}
             {file.parsedAt ? `parsed ${day(file.parsedAt)}` : "not parsed yet"}
           </span>
@@ -38,7 +38,7 @@ export function ResumeUpload({ file }: { file: ResumeFile | null }) {
           </form>
         </div>
       ) : (
-        <p className="text-xs opacity-60">No PDF uploaded.</p>
+        <p className="text-xs text-muted">No PDF uploaded.</p>
       )}
       <form action={action} className="flex flex-wrap items-center gap-3">
         <input
@@ -54,7 +54,7 @@ export function ResumeUpload({ file }: { file: ResumeFile | null }) {
         </button>
         <FormMessage state={state} />
       </form>
-      <p className="text-xs opacity-60">
+      <p className="text-xs text-muted">
         PDF, up to 5 MB. Parsed once per file and cached. The text box below, if filled,
         takes priority.
       </p>

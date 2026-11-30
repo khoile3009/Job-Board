@@ -1,4 +1,6 @@
+import { cardCls } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { PasswordForm } from "./password-form";
 import { ProfileForm, type ProfileValues } from "./profile-form";
 import { ResumeUpload, type ResumeFile } from "./resume-upload";
 
@@ -42,12 +44,19 @@ export default async function ProfilePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Profile</h1>
-        <p className="text-sm opacity-70">{p.email}</p>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
+        <p className="text-sm text-muted">{p.email}</p>
       </div>
-      <ResumeUpload file={resumeFile} />
-      <ProfileForm values={values} />
+      <div className={`${cardCls} p-5`}>
+        <ResumeUpload file={resumeFile} />
+      </div>
+      <div className={`${cardCls} p-5`}>
+        <ProfileForm values={values} />
+      </div>
+      <div className={`${cardCls} p-5`}>
+        <PasswordForm />
+      </div>
     </div>
   );
 }

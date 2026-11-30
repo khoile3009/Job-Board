@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "./env";
 
 // /api/cron checks its own bearer secret.
-const PUBLIC_PATHS = ["/login", "/auth", "/api/cron"];
+const PUBLIC_PATHS = ["/login", "/register", "/auth", "/api/cron"];
 
 // Refreshes the auth cookie on every request and sends signed-out
 // visitors to /login. Pages still check the user themselves.

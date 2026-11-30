@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "resume-cache": "node --env-file=.env.local scripts/resume-cache.mjs",
     "crawl": "tsx --env-file=.env.local scripts/crawl.ts",
-    "score": "tsx --env-file=.env.local scripts/score.ts"
+    "score": "tsx --env-file=.env.local scripts/score.ts",
+    "import-legacy": "tsx --env-file=.env.local scripts/import-legacy.ts",
+    "set-password": "tsx --env-file=.env.local scripts/set-password.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

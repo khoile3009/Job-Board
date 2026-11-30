@@ -5,14 +5,12 @@ Shared job search tracker for a small household. Next.js on Vercel, Supabase for
 ## Setup
 
 1. Create a Supabase project.
-2. In the SQL editor, run `supabase/migrations/0001_init.sql`.
+2. In the SQL editor, run each file in `supabase/migrations` in order (`0001` to `0005`). `0005` grants table access to the API roles, which projects created without "automatically expose new tables" need.
 3. Invite the people who can sign in (lowercase emails):
    ```sql
    insert into allowed_emails (email) values ('a@example.com'), ('b@example.com');
    ```
-4. Authentication > URL Configuration:
-   - Site URL: your Vercel URL (or `http://localhost:3000` while developing)
-   - Redirect URLs: `http://localhost:3000/auth/callback` and `https://<your-vercel-domain>/auth/callback`
+4. Authentication > Sign In / Providers > Email: keep it on, and turn **Confirm email** off. Sign-in is email and password only, with no emails sent.
 5. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key.
 6. Run it:
    ```
@@ -20,9 +18,17 @@ Shared job search tracker for a small household. Next.js on Vercel, Supabase for
    npm run dev
    ```
 
+## Sign in
+
+- Sign in with email and password on `/login`.
+- First time: use "Create account" (`/register`) with an invited email and a new password (8+ characters, typed twice). You're signed in right after.
+- Only emails in `allowed_emails` can create an account.
+- Change your password on the Profile page.
+- Forgot it, or the account was made when sign-in used emailed links: run `npm run set-password -- <email>` and type the new password at the prompt.
+
 ## Deploy
 
-Import the repo in Vercel and set the same env vars there. Set `NEXT_PUBLIC_SITE_URL` to the production URL.
+Import the repo in Vercel and set the same env vars there.
 
 ## Daily fetch
 
@@ -68,10 +74,25 @@ npm run score -- save scores.json
 
 The home page lists your jobs.
 
-- Filter by status (open by default), company, minimum score, and whether to include closed postings. Sort by best fit or newest.
-- Change a job's status and notes in place. Scores and reasons come from the fit scoring step and can't be edited here.
+- Filter by status (open by default), company, minimum score, and whether to include closed postings. Sort by best fit or newest. Filters apply as soon as you change them.
+- Change a job's status and notes in place. A status saves as soon as you pick it. Notes save when you click away (Ctrl/Cmd+Enter also saves, Esc reverts). Scores and reasons come from the fit scoring step and can't be edited here.
 - Daily goals show jobs reviewed (moved out of `new`) and applied today, counted from local midnight in `TIME_ZONE` (defaults to UTC).
 - People who leave "Let others in the household see my job statuses and goals" on in their profile show up in the goals summary for everyone.
+
+## Import old jobs
+
+One-off import from the old tracker. Export its jobs as one JSON file each into a folder, then:
+
+```
+npm run import-legacy -- <dir> --user <email|id> --dry-run
+npm run import-legacy -- <dir> --user <email|id>
+```
+
+- Companies are matched by name, then by board. New ones get their Ashby, Greenhouse, Lever, Workable, SmartRecruiters or Workday board from the job URLs, or are left for the resolver.
+- Jobs use the same ids as the daily fetch, so later fetches update them instead of adding copies.
+- Jobs found in email get `legacy:<file>` ids and link to the email. The daily fetch never closes them.
+- Status, score, notes and the applied, reviewed and status-changed dates are kept. Jobs already in the person's list are left alone, and any whose status differs are printed.
+- Safe to run again.
 
 ## Checks
 

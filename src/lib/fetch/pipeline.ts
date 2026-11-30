@@ -141,7 +141,7 @@ async function apply(
 
   // Close jobs that dropped off, but only when we saw the whole listing.
   if (result.complete) {
-    const gone = known.filter((j) => !j.closed_at && !seen.has(j.external_id)).map((j) => j.id);
+    const gone = known.filter((j) => !j.closed_at && !j.external_id.startsWith("legacy:") && !seen.has(j.external_id)).map((j) => j.id);
     for (const part of chunks(gone)) {
       const { error } = await db.from("jobs").update({ closed_at: now }).in("id", part).is("closed_at", null);
       if (error) throw new Error(error.message);

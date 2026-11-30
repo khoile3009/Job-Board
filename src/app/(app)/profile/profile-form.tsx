@@ -31,10 +31,10 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex flex-col gap-1">
+    <label className="flex flex-col gap-1.5">
       <span className="text-sm font-medium">{label}</span>
       {children}
-      {hint && <span className="text-xs opacity-60">{hint}</span>}
+      {hint && <span className="text-xs text-muted">{hint}</span>}
     </label>
   );
 }
@@ -92,7 +92,7 @@ export function ProfileForm({ values }: { values: ProfileValues }) {
       <fieldset className="flex flex-col gap-2">
         <legend className="text-sm font-medium">Location</legend>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="remote" defaultChecked={values.remote} />
+          <input type="checkbox" name="remote" defaultChecked={values.remote} className="h-4 w-4 accent-[rgb(var(--accent))]" />
           Remote is OK
         </label>
         <Field label="Cities" hint="Jobs in these cities also count. e.g. Austin">
@@ -146,11 +146,12 @@ export function ProfileForm({ values }: { values: ProfileValues }) {
           type="checkbox"
           name="share_with_household"
           defaultChecked={values.share_with_household}
+          className="h-4 w-4 accent-[rgb(var(--accent))]"
         />
         Let others in the household see my job statuses and goals
       </label>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 border-t border-border pt-5">
         <button type="submit" disabled={pending} className={buttonCls}>
           {pending ? "Saving..." : "Save"}
         </button>

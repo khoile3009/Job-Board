@@ -1,54 +1,16 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { buttonCls, linkButtonCls } from "@/components/ui";
-import { OPEN_STATUSES, STATUSES, STATUS_LABELS, isStatus, type Status } from "@/lib/jobs";
+import { ExternalLink } from "@/components/icons";
+import { cardCls, linkButtonCls, secondaryButtonCls } from "@/components/ui";
+import { filtersHref, isFiltered, parseFilters, type Filters } from "@/lib/filters";
+import { OPEN_STATUSES, type Status } from "@/lib/jobs";
 import { startOfToday, timeZone } from "@/lib/time";
-import { JobControls } from "./job-controls";
+import { FilterBar } from "./filters";
+import { JobNotes, StatusSelect } from "./job-controls";
 
 const PAGE_SIZE = 50;
 
 type Supabase = Awaited<ReturnType<typeof requireUser>>["supabase"];
-
-type Filters = {
-  status: "open" | "all" | Status;
-  company: number | null;
-  min: number | null;
-  closed: boolean;
-  sort: "score" | "newest";
-  page: number;
-};
-
-function one(v: string | string[] | undefined): string {
-  return (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
-}
-
-function parseFilters(sp: Record<string, string | string[] | undefined>): Filters {
-  const status = one(sp.status);
-  const company = Number(one(sp.company));
-  const minRaw = one(sp.min);
-  const min = minRaw === "" ? NaN : Number(minRaw);
-  const page = Number(one(sp.page));
-  return {
-    status: status === "all" ? "all" : isStatus(status) ? status : "open",
-    company: Number.isInteger(company) && company > 0 ? company : null,
-    min: Number.isInteger(min) && min >= 0 && min <= 100 ? min : null,
-    closed: one(sp.closed) === "1",
-    sort: one(sp.sort) === "newest" ? "newest" : "score",
-    page: Number.isInteger(page) && page > 1 ? page : 1,
-  };
-}
-
-function href(f: Filters, page: number): string {
-  const q = new URLSearchParams();
-  if (f.status !== "open") q.set("status", f.status);
-  if (f.company) q.set("company", String(f.company));
-  if (f.min !== null) q.set("min", String(f.min));
-  if (f.closed) q.set("closed", "1");
-  if (f.sort !== "score") q.set("sort", f.sort);
-  if (page > 1) q.set("page", String(page));
-  const s = q.toString();
-  return s ? `/?${s}` : "/";
-}
 
 type JobRowData = {
   job_id: number;
@@ -159,29 +121,40 @@ async function loadProgress(supabase: Supabase, userId: string): Promise<Progres
 
 function Meter({ label, value, goal }: { label: string; value: number; goal: number }) {
   const done = goal > 0 && value >= goal;
+  const pct = goal > 0 ? Math.min(100, Math.round((value / goal) * 100)) : 0;
   return (
-    <span className={done ? "font-medium text-green-700 dark:text-green-400" : ""}>
-      {label} {value}/{goal}
-    </span>
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-baseline justify-between gap-2 text-xs">
+        <span className="font-medium text-muted">{label}</span>
+        <span className={`tabular-nums ${done ? "font-semibold text-emerald-600 dark:text-emerald-400" : "text-foreground"}`}>
+          {value}/{goal}
+        </span>
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-foreground/10">
+        <div
+          className={`h-full rounded-full transition-all ${done ? "bg-emerald-500" : "bg-accent"}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
   );
 }
 
 function Goals({ progress }: { progress: Progress[] }) {
   if (progress.length === 0) return null;
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-sm font-medium">
-        Today <span className="font-normal opacity-60">({timeZone()})</span>
+    <section className="flex flex-col gap-3">
+      <h2 className="text-sm font-semibold">
+        Today <span className="font-normal text-muted">· {timeZone()}</span>
       </h2>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         {progress.map((p) => (
-          <div
-            key={p.user_id}
-            className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border border-black/10 px-3 py-2 text-sm dark:border-white/15"
-          >
-            <span className="font-medium">{p.name}</span>
-            <Meter label="Reviewed" value={p.reviewed} goal={p.review_goal} />
-            <Meter label="Applied" value={p.applied} goal={p.apply_goal} />
+          <div key={p.user_id} className={`${cardCls} flex flex-col gap-3 p-4`}>
+            <span className="text-sm font-medium">{p.name}</span>
+            <div className="grid grid-cols-2 gap-4">
+              <Meter label="Reviewed" value={p.reviewed} goal={p.review_goal} />
+              <Meter label="Applied" value={p.applied} goal={p.apply_goal} />
+            </div>
           </div>
         ))}
       </div>
@@ -189,120 +162,79 @@ function Goals({ progress }: { progress: Progress[] }) {
   );
 }
 
-const selectCls = "rounded-md border border-black/15 bg-transparent px-2 py-1.5 text-sm dark:border-white/20";
-
-function FilterForm({ f, companies }: { f: Filters; companies: { id: number; name: string }[] }) {
-  return (
-    <form method="get" className="flex flex-wrap items-end gap-3 text-sm">
-      <label className="flex flex-col gap-1">
-        <span className="text-xs opacity-70">Status</span>
-        <select name="status" defaultValue={f.status} className={selectCls}>
-          <option value="open">Open</option>
-          <option value="all">All</option>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {STATUS_LABELS[s]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-xs opacity-70">Company</span>
-        <select name="company" defaultValue={f.company ? String(f.company) : ""} className={selectCls}>
-          <option value="">Any</option>
-          {companies.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-xs opacity-70">Min score</span>
-        <input
-          name="min"
-          type="number"
-          min={0}
-          max={100}
-          defaultValue={f.min ?? ""}
-          className={`${selectCls} w-20`}
-        />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-xs opacity-70">Sort</span>
-        <select name="sort" defaultValue={f.sort} className={selectCls}>
-          <option value="score">Best fit</option>
-          <option value="newest">Newest</option>
-        </select>
-      </label>
-      <label className="flex items-center gap-2 pb-1.5">
-        <input type="checkbox" name="closed" value="1" defaultChecked={f.closed} />
-        Include closed
-      </label>
-      <button type="submit" className={buttonCls}>
-        Filter
-      </button>
-      <Link href="/" className="pb-1.5 underline opacity-70">
-        Reset
-      </Link>
-    </form>
-  );
-}
-
 function scoreCls(score: number | null): string {
-  if (score === null) return "bg-black/5 dark:bg-white/10 opacity-70";
-  if (score >= 85) return "bg-green-100 text-green-900 dark:bg-green-900/40 dark:text-green-200";
-  if (score >= 65) return "bg-blue-100 text-blue-900 dark:bg-blue-900/40 dark:text-blue-200";
-  if (score >= 40) return "bg-yellow-100 text-yellow-900 dark:bg-yellow-900/40 dark:text-yellow-200";
-  return "bg-black/5 dark:bg-white/10";
+  if (score === null) return "bg-foreground/5 text-muted";
+  if (score >= 85) return "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300";
+  if (score >= 65) return "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300";
+  if (score >= 40) return "bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300";
+  return "bg-foreground/5 text-muted";
 }
 
 const dateFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 
+const chipCls = "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium";
+
 function JobRow({ row }: { row: JobRowData }) {
   const j = row.jobs;
   const place = [j.remote ? "Remote" : null, j.location].filter(Boolean).join(" · ");
-  const meta = [
-    j.companies?.name,
-    place || null,
-    j.posted_at ? `Posted ${dateFmt.format(new Date(j.posted_at))}` : null,
-    j.compensation,
-  ].filter(Boolean);
+  const sub = [j.companies?.name, place || null].filter(Boolean).join(" · ");
 
   return (
-    <li className="flex flex-col gap-3 border-b border-black/10 py-4 last:border-b-0 sm:flex-row sm:items-start dark:border-white/10">
+    <li className={`${cardCls} flex gap-4 p-4 transition hover:shadow-md`}>
       <span
-        className={`w-12 shrink-0 rounded-md px-2 py-1 text-center text-sm font-semibold ${scoreCls(row.fit_score)}`}
+        className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg text-sm font-semibold tabular-nums ${scoreCls(row.fit_score)}`}
         title={row.fit_score === null ? "Not scored yet" : "Fit score"}
       >
         {row.fit_score ?? "–"}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <a href={j.url} target="_blank" rel="noopener noreferrer" className="font-medium underline-offset-2 hover:underline">
-            {j.title}
-          </a>
-          {j.closed_at && (
-            <span className="rounded bg-black/10 px-1.5 py-0.5 text-xs dark:bg-white/15">Closed</span>
-          )}
-          {row.location_ok === false && (
-            <span
-              className="rounded bg-yellow-100 px-1.5 py-0.5 text-xs text-yellow-900 dark:bg-yellow-900/40 dark:text-yellow-200"
-              title="Location may not match your profile"
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <a
+              href={j.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-1.5 font-medium hover:text-accent"
             >
-              Location?
-            </span>
-          )}
+              <span className="break-words">{j.title}</span>
+              <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-0 transition group-hover:opacity-100" />
+            </a>
+            {sub && <p className="text-sm text-muted">{sub}</p>}
+          </div>
+          <StatusSelect jobId={row.job_id} status={row.status} />
         </div>
-        {meta.length > 0 && <p className="text-sm opacity-70">{meta.join(" · ")}</p>}
-        {row.fit_reason && <p className="text-sm">{row.fit_reason}</p>}
-      </div>
-      <div className="sm:w-72 sm:shrink-0">
-        <JobControls jobId={row.job_id} status={row.status} notes={row.notes ?? ""} />
+
+        {(j.closed_at || row.location_ok === false || j.posted_at || j.compensation) && (
+          <div className="flex flex-wrap gap-1.5">
+            {j.closed_at && (
+              <span className={`${chipCls} bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300`}>Closed</span>
+            )}
+            {row.location_ok === false && (
+              <span
+                className={`${chipCls} bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300`}
+                title="Location may not match your profile"
+              >
+                Location?
+              </span>
+            )}
+            {j.posted_at && (
+              <span className={`${chipCls} bg-foreground/5 text-muted`}>
+                Posted {dateFmt.format(new Date(j.posted_at))}
+              </span>
+            )}
+            {j.compensation && <span className={`${chipCls} bg-foreground/5 text-muted`}>{j.compensation}</span>}
+          </div>
+        )}
+
+        {row.fit_reason && <p className="text-sm leading-relaxed text-foreground/80">{row.fit_reason}</p>}
+
+        <JobNotes jobId={row.job_id} notes={row.notes ?? ""} />
       </div>
     </li>
   );
 }
+
+const promptCls = "rounded-lg border border-accent/30 bg-accent/5 px-4 py-3 text-sm";
 
 export default async function Home({
   searchParams,
@@ -326,27 +258,27 @@ export default async function Home({
 
   const needsProfile = !profile?.display_name || !profile.target_titles?.length;
   const pages = Math.max(1, Math.ceil(jobs.total / PAGE_SIZE));
-  const filtered = href({ ...f, page: 1 }, 1) !== "/";
+  const filtered = isFiltered(f);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">
           Hi{profile?.display_name ? `, ${profile.display_name}` : ""}
         </h1>
         {needsProfile && (
-          <p>
+          <p className={promptCls}>
             Start with your{" "}
-            <Link href="/profile" className="underline">
+            <Link href="/profile" className={linkButtonCls}>
               profile
             </Link>
             : name, target titles and location.
           </p>
         )}
         {companies.length === 0 && (
-          <p>
+          <p className={promptCls}>
             You don&apos;t follow any companies yet.{" "}
-            <Link href="/companies" className="underline">
+            <Link href="/companies" className={linkButtonCls}>
               Add some
             </Link>{" "}
             and jobs show up here after the daily fetch.
@@ -357,40 +289,44 @@ export default async function Home({
       <Goals progress={progress} />
 
       <section className="flex flex-col gap-3">
-        <FilterForm f={f} companies={companies} />
-        {jobs.error ? (
-          <p className="text-sm text-red-600">Couldn&apos;t load jobs: {jobs.error}</p>
-        ) : jobs.rows.length === 0 ? (
-          <p className="text-sm opacity-70">
-            {filtered ? "No jobs match these filters." : "No jobs yet. They show up after the daily fetch."}
-          </p>
-        ) : (
-          <>
-            <p className="text-sm opacity-70">
-              {jobs.total} job{jobs.total === 1 ? "" : "s"}
-              {pages > 1 ? ` · page ${f.page} of ${pages}` : ""}
-            </p>
-            <ul className="flex flex-col">
-              {jobs.rows.map((row) => (
-                <JobRow key={row.job_id} row={row} />
-              ))}
-            </ul>
-          </>
-        )}
-        {pages > 1 && (
-          <nav className="flex items-center gap-3 text-sm">
-            {f.page > 1 && (
-              <Link href={href(f, f.page - 1)} className={linkButtonCls}>
-                Previous
-              </Link>
-            )}
-            {f.page < pages && (
-              <Link href={href(f, f.page + 1)} className={linkButtonCls}>
-                Next
-              </Link>
-            )}
-          </nav>
-        )}
+        <h2 className="text-sm font-semibold">Jobs</h2>
+        <FilterBar filters={f} companies={companies}>
+          {jobs.error ? (
+            <p className="text-sm text-rose-600 dark:text-rose-400">Couldn&apos;t load jobs: {jobs.error}</p>
+          ) : jobs.rows.length === 0 ? (
+            <div className={`${cardCls} px-4 py-12 text-center text-sm text-muted`}>
+              {filtered ? "No jobs match these filters." : "No jobs yet. They show up after the daily fetch."}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              <p className="text-sm text-muted">
+                {jobs.total} job{jobs.total === 1 ? "" : "s"}
+                {pages > 1 ? ` · page ${f.page} of ${pages}` : ""}
+              </p>
+              <ul className="flex flex-col gap-3">
+                {jobs.rows.map((row) => (
+                  <JobRow key={row.job_id} row={row} />
+                ))}
+              </ul>
+            </div>
+          )}
+          {pages > 1 && (
+            <nav className="mt-4 flex items-center justify-between gap-3">
+              {f.page > 1 ? (
+                <Link href={filtersHref(f, f.page - 1)} className={secondaryButtonCls}>
+                  Previous
+                </Link>
+              ) : (
+                <span />
+              )}
+              {f.page < pages && (
+                <Link href={filtersHref(f, f.page + 1)} className={secondaryButtonCls}>
+                  Next
+                </Link>
+              )}
+            </nav>
+          )}
+        </FilterBar>
       </section>
     </div>
   );
