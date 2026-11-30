@@ -135,6 +135,7 @@ type AshbyJob = {
   location?: string;
   secondaryLocations?: { location?: string }[];
   isRemote?: boolean;
+  workplaceType?: string;
   isListed?: boolean;
   jobUrl: string;
   publishedAt?: string;
@@ -142,6 +143,16 @@ type AshbyJob = {
   descriptionHtml?: string;
   compensation?: { compensationTierSummary?: string };
 };
+
+// Some boards (Ramp) set isRemote on hybrid and on-site roles, so workplaceType
+// wins when it's there. A remote secondary location like "Remote (US)" still
+// matches through the location text.
+function ashbyRemote(j: AshbyJob): boolean | null {
+  const w = j.workplaceType?.toLowerCase();
+  if (w === "remote") return true;
+  if (w === "hybrid" || w === "onsite") return false;
+  return j.isRemote === true ? true : null;
+}
 
 export async function ashby(slug: string, o: FetchOpts): Promise<BoardResult | null> {
   const data = await getJson<{ jobs?: AshbyJob[] }>(
@@ -154,7 +165,7 @@ export async function ashby(slug: string, o: FetchOpts): Promise<BoardResult | n
       external_id: j.id,
       title: j.title.trim(),
       location: joinPlaces([j.location, ...(j.secondaryLocations ?? []).map((s) => s.location)]),
-      remote: j.isRemote === true ? true : null,
+      remote: ashbyRemote(j),
       url: j.jobUrl,
       description: cap(j.descriptionPlain || stripHtml(j.descriptionHtml)),
       posted_at: isoDate(j.publishedAt),
