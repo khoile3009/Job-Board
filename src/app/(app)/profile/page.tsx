@@ -14,7 +14,7 @@ export default async function ProfilePage() {
   ]);
   if (error || !p) throw new Error("Could not load your profile.");
 
-  const rules = (p.location_rules ?? {}) as { remote?: boolean; cities?: string[] };
+  const rules = (p.location_rules ?? {}) as { remote?: boolean; cities?: string[]; required?: boolean };
   const values: ProfileValues = {
     display_name: p.display_name ?? "",
     experience_years: p.experience_years == null ? "" : String(p.experience_years),
@@ -23,6 +23,7 @@ export default async function ProfilePage() {
     title_exclude: p.title_exclude ?? [],
     remote: rules.remote ?? true,
     cities: rules.cities ?? [],
+    location_required: rules.required ?? true,
     resume: p.resume ?? "",
     fit_notes: p.fit_notes ?? "",
     share_with_household: p.share_with_household,

@@ -1,6 +1,8 @@
 // Title and location rules, ported from the old fetch_jobs.py.
 
-export type LocationRules = { remote?: boolean; cities?: string[] };
+// required (default true): jobs outside these places are dropped. When false
+// they are kept, marked location_ok = false, and score lower.
+export type LocationRules = { remote?: boolean; cities?: string[]; required?: boolean };
 
 export type ProfileRules = {
   title_include: string[] | null;
@@ -12,6 +14,7 @@ export type Rules = {
   titleInclude: string[];
   titleExclude: string[];
   remote: boolean;
+  required: boolean;
   anyLocation: boolean;
   locInclude: string[];
   locExclude: string[];
@@ -50,6 +53,7 @@ export function buildRules(p: ProfileRules): Rules {
     titleInclude: clean(p.title_include),
     titleExclude: clean(p.title_exclude),
     remote,
+    required: loc.required ?? true,
     anyLocation: locInclude.length === 0,
     locInclude,
     // A city the user lists wins over the default exclude list.
@@ -72,14 +76,14 @@ export function titleOk(title: string, r: Rules): boolean {
 }
 
 // ok: location matches. no: every listed place is excluded.
-// maybe: unknown place, so the description decides (remote in the US).
+// maybe: unknown or missing place, so the description decides (remote in the US).
 export type Verdict = "ok" | "no" | "maybe";
 
 export function locationVerdict(location: string | null, remote: boolean | null, r: Rules): Verdict {
   if (r.anyLocation) return "ok";
   if (remote === true && r.remote) return "ok";
   let l = (location ?? "").toLowerCase().trim();
-  if (!l) return "ok";
+  if (!l) return "maybe";
 
   // "Austin / Denver (Remote)": the remote tag applies to every place listed.
   const tail = /\(\s*remote\s*\)\s*$/;
@@ -113,7 +117,14 @@ export function matches(
   r: Rules,
 ): boolean {
   if (!titleOk(job.title, r)) return false;
+  return !r.required || locationOk(job, r);
+}
+
+// Whether the job is in one of the profile's places (or remote), whatever "required" says.
+export function locationOk(
+  job: { location: string | null; remote: boolean | null; description: string | null },
+  r: Rules,
+): boolean {
   const v = locationVerdict(job.location, job.remote, r);
-  if (v === "ok") return true;
-  return v === "maybe" && r.remote && remoteInBody(job.description);
+  return v === "ok" || (v === "maybe" && r.remote && remoteInBody(job.description));
 }

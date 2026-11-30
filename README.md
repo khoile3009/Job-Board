@@ -38,6 +38,7 @@ Run migrations `0002` and `0003` first, and set `SUPABASE_SERVICE_ROLE_KEY` and 
   - Newly added companies get a board by slug guessing (Ashby, Greenhouse, Lever, Workable). If none is found, they're marked for Claude to crawl.
   - API companies with followers are fetched, oldest first, until about 4 minutes pass. The rest go first the next day.
 - Only postings that match at least one follower's title and location rules are stored, and they're added to those followers' lists as `new`.
+- "Location is required" on the Profile page (on by default) skips jobs outside your cities that aren't remote. Turn it off to keep them; they're flagged as outside your area.
 - Existing statuses are never changed. Jobs that drop off a board get `closed_at`, but only after a full listing was read.
 
 Companies with no API board are crawled by a Claude session using the CLI:
@@ -66,6 +67,7 @@ npm run score -- save scores.json
 
 - `pending` prints one JSON line per person: their profile, a scoring rubric, and up to `--limit` (default 100) open, unscored jobs. Jobs marked `not-interested`, `rejected` or `archived` are skipped.
 - `--rescore` also lists jobs scored before that person's profile last changed.
+- The rubric follows the profile's "Location is required" setting: on, jobs elsewhere score 0-10; off, they lose points but aren't ruled out.
 - If a resume PDF hasn't been parsed yet, it says so. Run `npm run resume-cache -- pending` first.
 - `scores.json` is an array of `{user_id, job_id, fit_score, fit_reason}`. `fit_score` is a whole number 0 to 100, `fit_reason` a sentence or two (cut at 500 characters).
 - `save` only updates the score fields on existing rows. It never adds jobs or changes a status.

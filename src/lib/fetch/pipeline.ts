@@ -6,7 +6,7 @@ import { createAdminClient } from "../supabase/admin";
 import { fetchBoard, type BoardRef, type BoardResult, type Posting } from "./boards";
 import { findBoard } from "./discover";
 import { pool } from "./http";
-import { buildRules, locationVerdict, matches, prefilterOk, remoteInBody, type ProfileRules, type Rules } from "./match";
+import { buildRules, locationOk, matches, prefilterOk, type ProfileRules, type Rules } from "./match";
 
 type Company = BoardRef & { id: number; name: string; careers_url: string | null };
 type Follower = { userId: string; rules: Rules };
@@ -94,11 +94,6 @@ function loadKnown(db: SupabaseClient, companyId: number) {
       .range(a, b),
   );
 }
-
-const locationOk = (j: Pick<Posting, "location" | "remote" | "description">, r: Rules) => {
-  const v = locationVerdict(j.location, j.remote, r);
-  return v === "ok" || (v === "maybe" && r.remote && remoteInBody(j.description));
-};
 
 // Stores a board result for one company. Shared by the API fetch and Claude crawls.
 async function apply(

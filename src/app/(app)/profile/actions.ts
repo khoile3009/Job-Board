@@ -42,6 +42,7 @@ export async function saveProfile(
       location_rules: {
         remote: formData.get("remote") === "on",
         cities: list(formData, "cities", 20),
+        required: formData.get("location_required") === "on",
       },
       resume: text(formData, "resume").slice(0, 50_000) || null,
       fit_notes: text(formData, "fit_notes").slice(0, 5_000) || null,

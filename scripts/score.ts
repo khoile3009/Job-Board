@@ -28,9 +28,18 @@ const RUBRIC = [
   "65-84: a good fit with one gap (a stretch on years, an adjacent stack, a weaker domain).",
   "40-64: several gaps, or one serious one. Worth a look only if the company is a priority.",
   "0-39: clearly not a fit (wrong level, far more years required, anything the fit notes rule out).",
-  "A location the profile does not accept caps the score at 30.",
   "fit_reason: one or two short sentences naming the main match and the main gap.",
-].join("\n");
+];
+
+// Built from the profile's location_rules.required (default true).
+const rubric = (required: boolean) =>
+  [
+    ...RUBRIC,
+    required
+      ? "Location is required. A job outside the profile's cities that is not remote scores 0-10, whatever the title fit."
+      : "Location is a preference. A job outside the profile's cities that is not remote loses about 15-25 points but is not ruled out.",
+    "If the location is missing or only a country, and nothing says remote, cap at 40 and say the location needs checking.",
+  ].join("\n");
 
 const out = (x: unknown) => process.stdout.write(JSON.stringify(x) + "\n");
 const warn = (msg: string) => process.stderr.write(msg + "\n");
@@ -58,7 +67,7 @@ type Profile = {
   updated_at: string;
   experience_years: number | null;
   target_titles: string[] | null;
-  location_rules: { remote?: boolean; cities?: string[] } | null;
+  location_rules: { remote?: boolean; cities?: string[]; required?: boolean } | null;
   fit_notes: string | null;
   resume: string | null;
   resume_text: string | null;
@@ -145,7 +154,7 @@ async function pending(args: string[]) {
         fit_notes: p.fit_notes,
         resume,
       },
-      rubric: RUBRIC,
+      rubric: rubric(p.location_rules?.required ?? true),
       jobs: todo.map((r) => ({
         job_id: r.job_id,
         title: r.jobs.title,

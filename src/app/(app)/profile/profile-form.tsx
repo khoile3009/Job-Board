@@ -13,6 +13,7 @@ export type ProfileValues = {
   title_include: string[];
   title_exclude: string[];
   remote: boolean;
+  location_required: boolean;
   cities: string[];
   resume: string;
   fit_notes: string;
@@ -98,6 +99,20 @@ export function ProfileForm({ values }: { values: ProfileValues }) {
         <Field label="Cities" hint="Jobs in these cities also count. e.g. Austin">
           <input name="cities" defaultValue={values.cities.join(", ")} className={inputCls} />
         </Field>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="location_required"
+            defaultChecked={values.location_required}
+            className="mt-0.5 h-4 w-4 accent-[rgb(var(--accent))]"
+          />
+          <span>
+            Location is required
+            <span className="block text-xs text-muted">
+              On: jobs elsewhere are skipped and score 0-10. Off: they&apos;re kept, flagged, and score lower.
+            </span>
+          </span>
+        </label>
       </fieldset>
 
       <Field label="Resume / experience summary" hint="Optional plain text. If filled, used for fit scoring instead of the PDF.">
